@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>seasons.js demo</title>
+<style>
+  :root { --brand: #2563eb; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; background: #f6f7f9; color: #1d2430; }
+  body.dark { background: #0f1524; color: #e6e9f2; }
+  header { display: flex; gap: 16px; align-items: center; padding: 26px 32px 14px; }
+  .logo { font-weight: 800; font-size: 22px; background: var(--brand); color: #fff; padding: 6px 14px; border-radius: 8px; }
+  main { max-width: 860px; margin: 0 auto; padding: 8px 24px 120px; }
+  h1 { font-size: 46px; line-height: 1.2; margin: 24px 0 8px; }
+  h2 { margin-top: 36px; }
+  button { font: inherit; padding: 9px 16px; border: 1px solid transparent; border-radius: 8px; background: var(--brand); color: #fff; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 14px 10px; }
+  .quiet { background: #64748b; }
+  input, output { font: inherit; }
+  a { color: var(--brand); }
+</style>
+</head>
+<body>
+<header><div class="logo">ACME</div><a href="#">Products</a><a href="#">About</a></header>
+<main>
+  <h1>Seasonal decorations</h1>
+  <p>An ordinary page. Use the buttons to try each effect. <a href="#">A sample link</a>.</p>
+
+  <h2>Pick an occasion or one effect</h2>
+  <div id="effects" data-season-ignore></div>
+
+  <h2>Demo and tests</h2>
+  <div class="row" data-season-ignore>
+    <button id="demo">Play all</button>
+    <button id="stop" class="quiet">Stop all</button>
+    <button id="dark" class="quiet">Light / dark page</button>
+  </div>
+  <p data-season-ignore>
+    <label>Pretend it is <input type="datetime-local" id="date"></label>
+    <button id="sim">Apply</button> <button id="real" class="quiet">Back to now</button><br>
+    <output id="status"></output>
+  </p>
+
+  <h2>Buttons that collect snow</h2>
+  <div class="row"><button>Buy now</button><button>Subscribe to the newsletter</button><button>Contact</button></div>
+</main>
+
+<script src="seasons.js"></script>
+<script>
+  Seasons.init({ allow: 'all', toggle: true, urlTrigger: true, theme: { '--brand': '#b3122b' } });
+
+  var status = document.getElementById('status');
+  var labels = {};
+  Seasons.list().forEach(function (e) { labels[e.name] = e.label; });
+  var groups = Seasons.groups();
+  function show(names, text) {
+    Seasons.stopAll();
+    names.forEach(function (n) { Seasons.trigger(n, { duration: 20 }); });
+    status.textContent = 'Showing ' + text + ' for 20 seconds.';
+  }
+  function button(parent, text, onclick, className) {
+    var b = document.createElement('button');
+    b.textContent = text; b.onclick = onclick; if (className) b.className = className;
+    parent.appendChild(b);
+  }
+  Object.keys(groups).forEach(function (group) {
+    var title = document.createElement('h3'), row = document.createElement('div');
+    title.textContent = group; row.className = 'row';
+    document.getElementById('effects').append(title, row);
+    button(row, 'All of these', function () { show(groups[group], group); }, 'quiet');
+    groups[group].forEach(function (n) { button(row, labels[n], function () { show([n], labels[n]); }); });
+  });
+  document.getElementById('demo').onclick = function () {
+    Seasons.demo({ seconds: 4, onStep: function (name, i, total) { status.textContent = (i + 1) + ' / ' + total + ': ' + name; } });
+  };
+  document.getElementById('stop').onclick = function () { Seasons.stopAll(); status.textContent = 'Stopped.'; };
+  document.getElementById('dark').onclick = function () { document.body.classList.toggle('dark'); };
+  document.getElementById('sim').onclick = function () {
+    var v = document.getElementById('date').value;
+    if (!v) return;
+    Seasons.simulate(v);
+    status.textContent = 'Scheduled at that moment: ' + (Seasons.due().join(', ') || 'nothing') + '. Visits such as Santa arrive after a few seconds.';
+  };
+  document.getElementById('real').onclick = function () { Seasons.simulate(null); status.textContent = 'Real time again.'; };
+</script>
+</body>
+</html>
